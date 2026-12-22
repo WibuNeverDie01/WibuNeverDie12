@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
@@ -101,20 +101,25 @@
     button {
       border: none;
       border-radius: 9px;
-      padding: 9px 16px;
-      font-size: 0.92rem;
+      padding: 9px 15px;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s ease;
     }
 
     button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
 
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; border-radius: 7px; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-dark); }
 
     .btn-success { background: var(--success); color: #fff; }
     .btn-success:hover { background: #15803d; }
+
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
 
     .btn-outline {
       background: #fff;
@@ -125,6 +130,98 @@
 
     .btn-warning { background: var(--warning); color: #fff; }
     .btn-warning:hover { background: #b45309; }
+
+    /* History Panel */
+    #historyPanel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    #historyPanel.show { display: block; }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-head h2 { margin: 0; font-size: 1.15rem; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table.hist-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      min-width: 680px;
+    }
+
+    table.hist-table th, table.hist-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    table.hist-table th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    table.hist-table tr:last-child td { border-bottom: none; }
+    table.hist-table tbody tr:hover { background: #f8fafc; }
+
+    .score-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-weight: 800;
+      font-size: 0.86rem;
+    }
+    .score-hi { background: var(--success-soft); color: var(--success); }
+    .score-mid { background: var(--primary-soft); color: var(--primary-dark); }
+    .score-avg { background: var(--warning-soft); color: var(--warning); }
+    .score-low { background: var(--danger-soft); color: var(--danger); }
+
+    .hist-empty {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .hist-detail-box {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 2px dashed var(--border);
+    }
+
+    .hist-q-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .hist-q-item.status-correct { border-left: 4px solid var(--success); }
+    .hist-q-item.status-wrong { border-left: 4px solid var(--danger); }
+    .hist-q-item.status-partial { border-left: 4px solid var(--warning); }
 
     .layout {
       display: grid;
@@ -382,8 +479,7 @@
       user-select: none;
     }
 
-    .tf-pill.active-t { background: #dbeafe; border-color: var(--primary); color: var(--primary-dark); }
-    .tf-pill.active-f { background: #dbeafe; border-color: var(--primary); color: var(--primary-dark); }
+    .tf-pill.active-t, .tf-pill.active-f { background: #dbeafe; border-color: var(--primary); color: var(--primary-dark); }
     .tf-pill.ans-ok { background: var(--success); border-color: var(--success); color: #fff; }
     .tf-pill.ans-bad { background: var(--danger); border-color: var(--danger); color: #fff; }
 
@@ -555,14 +651,16 @@
         </select>
       </div>
       <div class="toolbar-group">
-        <button type="button" class="btn-outline" id="btnNewExam">🔄 Tạo đề mới (20 câu khác)</button>
+        <button type="button" class="btn-outline" id="btnToggleHistory">🕒 Lịch sử làm bài (0)</button>
+        <button type="button" class="btn-outline" id="btnNewExam">🔄 Tạo đề mới</button>
         <button type="button" class="btn-success" id="btnTopSubmit">✅ Nộp bài &amp; Chấm điểm</button>
       </div>
     </div>
 
+    <section id="historyPanel"></section>
     <section id="resultPanel"></section>
 
-    <div class="layout">
+    <div class="layout" id="quizLayout">
       <main id="quizContainer"></main>
 
       <aside class="sidebar">
@@ -607,6 +705,8 @@
   </div>
 
   <script>
+    const HISTORY_KEY = "tinhoc10_quiz_history_v1";
+
     const TOPIC_NAMES = {
       tin_xa_hoi: "Mạng, Xã hội & Đạo đức số",
       inkscape: "Đồ họa vectơ (Inkscape)",
@@ -819,16 +919,18 @@
     ];
 
     const MODES = {
-      "15-5": { mcq: 15, tf: 5, mcqPts: 0.4, tfItemPts: 0.2 },
-      "16-4": { mcq: 16, tf: 4, mcqPts: 0.375, tfItemPts: 0.25 },
-      "18-2": { mcq: 18, tf: 2, mcqPts: 0.4, tfItemPts: 0.35 },
-      "10-10": { mcq: 10, tf: 10, mcqPts: 0.2, tfItemPts: 0.2 }
+      "15-5": { mcq: 15, tf: 5, mcqPts: 0.4, tfItemPts: 0.2, label: "15 NL + 5 Đ/S" },
+      "16-4": { mcq: 16, tf: 4, mcqPts: 0.375, tfItemPts: 0.25, label: "16 NL + 4 Đ/S" },
+      "18-2": { mcq: 18, tf: 2, mcqPts: 0.4, tfItemPts: 0.35, label: "18 NL + 2 Đ/S" },
+      "10-10": { mcq: 10, tf: 10, mcqPts: 0.2, tfItemPts: 0.2, label: "10 NL + 10 Đ/S" }
     };
 
     const LETTERS = ["A", "B", "C", "D"];
     const SUB_LETTERS = ["a", "b", "c", "d"];
 
     let currentExam = [];
+    let currentExamCode = "#---";
+    let isCurrentRetry = false;
     let userAnswers = {};
     let isSubmitted = false;
     let currentFilter = "all";
@@ -837,6 +939,8 @@
     let usedMcqIds = new Set();
     let usedTfIds = new Set();
     let lastReviewResults = [];
+    let historyOpen = false;
+    let selectedHistoryId = null;
 
     function esc(str) {
       return String(str)
@@ -850,6 +954,286 @@
       return Number(n.toFixed(2)).toString().replace(".", ",");
     }
 
+    function fmtDuration(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function fmtDateTime(iso) {
+      const d = new Date(iso);
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      return `${dd}/${mm}/${yy} ${hh}:${mi}`;
+    }
+
+    function getRank(score) {
+      if (score >= 9) return "Xuất sắc";
+      if (score >= 8) return "Giỏi";
+      if (score >= 6.5) return "Khá";
+      if (score >= 5) return "Trung bình";
+      return "Cần cố gắng thêm";
+    }
+
+    function scorePillClass(score) {
+      if (score >= 8) return "score-hi";
+      if (score >= 6.5) return "score-mid";
+      if (score >= 5) return "score-avg";
+      return "score-low";
+    }
+
+    // LocalStorage History helpers
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveHistory(arr) {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(arr));
+      } catch (e) {
+        // Ignore storage quota / privacy errors
+      }
+    }
+
+    function updateHistoryButton() {
+      const count = loadHistory().length;
+      document.getElementById("btnToggleHistory").textContent = `🕒 Lịch sử làm bài (${count})`;
+    }
+
+    function toggleHistoryPanel(forceState = null) {
+      historyOpen = forceState !== null ? forceState : !historyOpen;
+      const panel = document.getElementById("historyPanel");
+      if (historyOpen) {
+        renderHistoryPanel();
+        panel.classList.add("show");
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        panel.classList.remove("show");
+      }
+    }
+
+    function renderHistoryPanel() {
+      const panel = document.getElementById("historyPanel");
+      const list = loadHistory();
+
+      if (list.length === 0) {
+        panel.innerHTML = `
+          <div class="panel-head">
+            <h2>🕒 Lịch sử làm bài</h2>
+            <button type="button" class="btn-outline btn-sm" id="btnCloseHist">Đóng</button>
+          </div>
+          <div class="hist-empty">Chưa có lịch sử làm bài nào. Hãy hoàn thành và nộp ít nhất 1 đề để kết quả được lưu lại tại đây!</div>
+        `;
+        document.getElementById("btnCloseHist").addEventListener("click", () => toggleHistoryPanel(false));
+        return;
+      }
+
+      const avg = list.reduce((s, x) => s + x.score, 0) / list.length;
+      const best = Math.max(...list.map(x => x.score));
+      const latest = list[0].score;
+
+      const rows = list.map((item, idx) => `
+        <tr>
+          <td><strong>#${list.length - idx}</strong> • ${esc(item.code)}</td>
+          <td>${fmtDateTime(item.date)}</td>
+          <td>${esc(item.modeLabel)} (${item.totalQ} câu)</td>
+          <td>${fmtDuration(item.durationSec)}</td>
+          <td><span class="score-pill ${scorePillClass(item.score)}">${fmtPts(item.score)} / 10</span></td>
+          <td>
+            <span style="color:var(--success);font-weight:700">${item.fullCorrect}</span> đúng •
+            <span style="color:var(--warning);font-weight:700">${item.partialCorrect}</span> 1 phần •
+            <span style="color:var(--danger);font-weight:700">${item.wrongCount}</span> sai
+          </td>
+          <td style="white-space:nowrap">
+            <button type="button" class="btn-primary btn-sm" data-view-hist="${esc(item.id)}">Xem</button>
+            <button type="button" class="btn-outline btn-sm" data-del-hist="${esc(item.id)}">Xóa</button>
+          </td>
+        </tr>
+      `).join("");
+
+      const activeItem = selectedHistoryId ? list.find(x => x.id === selectedHistoryId) : null;
+      const detailHtml = activeItem ? renderHistoryDetail(activeItem) : "";
+
+      panel.innerHTML = `
+        <div class="panel-head">
+          <h2>🕒 Lịch sử làm bài (${list.length} lần)</h2>
+          <div class="toolbar-group">
+            <button type="button" class="btn-outline btn-sm" id="btnAskClearHist" style="color:var(--danger);border-color:#fca5a5">🗑 Xóa tất cả</button>
+            <button type="button" class="btn-outline btn-sm" id="btnCloseHist">Đóng</button>
+          </div>
+        </div>
+
+        <div class="inline-confirm" id="histConfirmBox" style="margin:0 0 14px">
+          Bạn có chắc muốn xóa toàn bộ <strong>${list.length}</strong> bản ghi lịch sử làm bài?
+          <div class="actions">
+            <button type="button" class="btn-danger btn-sm" id="btnConfirmClearHist">Xóa tất cả</button>
+            <button type="button" class="btn-outline btn-sm" id="btnCancelClearHist">Hủy</button>
+          </div>
+        </div>
+
+        <div class="stat-cards">
+          <div class="stat-card">
+            <div class="label">Tổng số lần nộp bài</div>
+            <div class="val">${list.length}</div>
+          </div>
+          <div class="stat-card ok">
+            <div class="label">Điểm cao nhất</div>
+            <div class="val">${fmtPts(best)}đ</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Điểm trung bình</div>
+            <div class="val">${fmtPts(avg)}đ</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Lần gần nhất</div>
+            <div class="val">${fmtPts(latest)}đ</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="hist-table">
+            <thead>
+              <tr>
+                <th>Lần / Mã đề</th>
+                <th>Thời gian nộp</th>
+                <th>Cấu trúc</th>
+                <th>Thời lượng</th>
+                <th>Điểm số</th>
+                <th>Thống kê</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+
+        ${detailHtml}
+      `;
+
+      document.getElementById("btnCloseHist").addEventListener("click", () => toggleHistoryPanel(false));
+      document.getElementById("btnAskClearHist").addEventListener("click", () => {
+        document.getElementById("histConfirmBox").classList.add("show");
+      });
+      document.getElementById("btnCancelClearHist").addEventListener("click", () => {
+        document.getElementById("histConfirmBox").classList.remove("show");
+      });
+      document.getElementById("btnConfirmClearHist").addEventListener("click", () => {
+        saveHistory([]);
+        selectedHistoryId = null;
+        updateHistoryButton();
+        renderHistoryPanel();
+      });
+
+      panel.querySelectorAll("[data-del-hist]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.delHist;
+          const next = loadHistory().filter(x => x.id !== id);
+          saveHistory(next);
+          if (selectedHistoryId === id) selectedHistoryId = null;
+          updateHistoryButton();
+          renderHistoryPanel();
+        });
+      });
+
+      panel.querySelectorAll("[data-view-hist]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedHistoryId = btn.dataset.viewHist;
+          renderHistoryPanel();
+          const box = document.getElementById("histDetailBox");
+          if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+
+      const closeDetail = document.getElementById("btnCloseDetail");
+      if (closeDetail) {
+        closeDetail.addEventListener("click", () => {
+          selectedHistoryId = null;
+          renderHistoryPanel();
+        });
+      }
+    }
+
+    function renderHistoryDetail(item) {
+      const itemsHtml = (item.details || []).map((d, idx) => {
+        const badgeCls = d.status === "correct" ? "badge-correct" : (d.status === "partial" ? "badge-partial" : "badge-wrong");
+        const stText = d.status === "correct" ? "Đúng" : (d.status === "partial" ? "Đúng 1 phần" : "Sai / Chưa làm");
+
+        if (d.type === "mcq") {
+          const userStr = d.userAns === null || d.userAns === undefined
+            ? "<em>Chưa chọn</em>"
+            : `<strong>${LETTERS[d.userAns]}.</strong> ${esc(d.opts[d.userAns] || "")}`;
+          const rightStr = `<strong>${LETTERS[d.ans]}.</strong> ${esc(d.opts[d.ans] || "")}`;
+          const codeHtml = d.code ? `<pre class="code-block">${esc(d.code)}</pre>` : "";
+          return `
+            <div class="hist-q-item status-${d.status}">
+              <div class="q-header" style="margin-bottom:4px">
+                <span class="q-title">Câu ${idx + 1} (${esc(TOPIC_NAMES[d.topic] || "")})</span>
+                <span class="badge ${badgeCls}">${stText} (+${fmtPts(d.earned)}đ)</span>
+              </div>
+              <div style="font-size:0.93rem;margin-bottom:6px">${esc(d.q).replace(/\n/g, "<br>")}</div>
+              ${codeHtml}
+              <div style="font-size:0.86rem;color:#334155">
+                Bạn chọn: ${userStr}<br>
+                Đáp án đề: <span style="color:var(--success)">${rightStr}</span>
+              </div>
+            </div>
+          `;
+        } else {
+          const codeHtml = d.code ? `<pre class="code-block">${esc(d.code)}</pre>` : "";
+          const subRows = d.items.map((it, si) => {
+            const chosen = d.userAns ? d.userAns[si] : undefined;
+            const cText = chosen === undefined ? "Bỏ trống" : (chosen ? "Đúng" : "Sai");
+            const rText = it.a ? "Đúng" : "Sai";
+            const ok = chosen === it.a;
+            return `<li style="margin-bottom:4px;color:${ok ? "var(--success)" : "var(--danger)"}">
+              <strong>${SUB_LETTERS[si]})</strong> ${esc(it.t)}
+              <span style="color:#475569"> — Chọn: <strong>${cText}</strong> | Đề: <strong>${rText}</strong></span>
+            </li>`;
+          }).join("");
+          return `
+            <div class="hist-q-item status-${d.status}">
+              <div class="q-header" style="margin-bottom:4px">
+                <span class="q-title">Câu ${idx + 1} – Đúng/Sai (${esc(TOPIC_NAMES[d.topic] || "")})</span>
+                <span class="badge ${badgeCls}">${stText} (+${fmtPts(d.earned)}đ)</span>
+              </div>
+              <div style="font-size:0.93rem;margin-bottom:6px">${esc(d.stem)}</div>
+              ${codeHtml}
+              <ul style="margin:6px 0 0 18px;padding:0;font-size:0.86rem">${subRows}</ul>
+            </div>
+          `;
+        }
+      }).join("");
+
+      return `
+        <div class="hist-detail-box" id="histDetailBox">
+          <div class="panel-head" style="border-bottom:none;padding-bottom:6px;margin-bottom:10px">
+            <div>
+              <h3 style="margin:0;font-size:1.05rem">
+                Chi tiết bài làm ${esc(item.code)} —
+                <span class="score-pill ${scorePillClass(item.score)}">${fmtPts(item.score)} / 10 điểm</span>
+                (${esc(getRank(item.score))})
+              </h3>
+              <div style="font-size:0.84rem;color:var(--muted);margin-top:3px">
+                Nộp lúc ${fmtDateTime(item.date)} • Thời gian làm: ${fmtDuration(item.durationSec)} • ${esc(item.modeLabel)}
+              </div>
+            </div>
+            <button type="button" class="btn-outline btn-sm" id="btnCloseDetail">Đóng chi tiết</button>
+          </div>
+          ${itemsHtml}
+        </div>
+      `;
+    }
+
+    // Quiz Helpers
     function shuffle(arr) {
       const a = arr.slice();
       for (let i = a.length - 1; i > 0; i--) {
@@ -900,17 +1284,11 @@
     function startTimer() {
       clearInterval(timerInterval);
       timerSec = 0;
-      updateTimerUI();
+      document.getElementById("timerDisplay").textContent = "00:00";
       timerInterval = setInterval(() => {
         timerSec++;
-        updateTimerUI();
+        document.getElementById("timerDisplay").textContent = fmtDuration(timerSec);
       }, 1000);
-    }
-
-    function updateTimerUI() {
-      const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
-      const s = String(timerSec % 60).padStart(2, "0");
-      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
     }
 
     function generateExam(customQuestions = null) {
@@ -918,6 +1296,8 @@
       currentFilter = "all";
       userAnswers = {};
       lastReviewResults = [];
+      isCurrentRetry = customQuestions !== null;
+
       document.getElementById("resultPanel").classList.remove("show");
       document.getElementById("resultPanel").innerHTML = "";
       document.getElementById("confirmBox").classList.remove("show");
@@ -930,19 +1310,19 @@
           ? prepareMcq(MCQ_BANK.find(x => x.id === q.uid))
           : prepareTf(TF_BANK.find(x => x.id === q.uid))
         );
-        document.getElementById("examCode").textContent = "#ÔN-SAI";
+        currentExamCode = "#ÔN-SAI";
       } else {
         const mcqs = pickSmart(MCQ_BANK, cfg.mcq, usedMcqIds).map(prepareMcq);
         const tfs = pickSmart(TF_BANK, cfg.tf, usedTfIds).map(prepareTf);
         currentExam = [...mcqs, ...tfs];
-        const code = Math.floor(100 + Math.random() * 900);
-        document.getElementById("examCode").textContent = `#${code}`;
+        currentExamCode = `#${Math.floor(100 + Math.random() * 900)}`;
       }
 
+      document.getElementById("examCode").textContent = currentExamCode;
       document.getElementById("btnTopSubmit").disabled = false;
       document.getElementById("btnSideSubmit").disabled = false;
 
-      renderQuiz(customQuestions !== null);
+      renderQuiz(isCurrentRetry);
       renderNavGrid();
       updateProgress();
       startTimer();
@@ -1159,7 +1539,8 @@
 
       const modeKey = document.getElementById("modeSelect").value;
       const cfg = MODES[modeKey];
-      const isStandard = currentExam.length === 20 &&
+      const isStandard = !isCurrentRetry &&
+        currentExam.length === 20 &&
         currentExam.filter(q => q.type === "mcq").length === cfg.mcq &&
         currentExam.filter(q => q.type === "tf").length === cfg.tf;
 
@@ -1187,6 +1568,8 @@
         inkscape: { earned: 0, max: 0 },
         python: { earned: 0, max: 0 }
       };
+
+      const historyDetails = [];
 
       lastReviewResults = currentExam.map((q, idx) => {
         const card = document.getElementById(`qcard_${idx}`);
@@ -1236,6 +1619,18 @@
             expEl.classList.remove("hidden");
             expEl.innerHTML = `<strong>Đáp án đề: ${LETTERS[q.ans]}.</strong>`;
           }
+
+          historyDetails.push({
+            type: "mcq",
+            topic: q.topic,
+            q: q.q,
+            code: q.code,
+            opts: q.opts,
+            ans: q.ans,
+            userAns: ans === undefined ? null : ans,
+            status,
+            earned: Math.round(earned * 100) / 100
+          });
         } else {
           maxPts = tfItemPts * 4;
           const ansObj = userAnswers[idx] || {};
@@ -1292,6 +1687,17 @@
           expEl.classList.remove("hidden");
           const ansSummary = q.items.map((it, si) => `${SUB_LETTERS[si]}-${it.a ? "Đ" : "S"}`).join("; ");
           expEl.innerHTML = `<strong>Đáp án đề: ${ansSummary}.</strong>`;
+
+          historyDetails.push({
+            type: "tf",
+            topic: q.topic,
+            stem: q.stem,
+            code: q.code,
+            items: q.items,
+            userAns: { ...ansObj },
+            status,
+            earned: Math.round(earned * 100) / 100
+          });
         }
 
         totalScore += earned;
@@ -1308,14 +1714,28 @@
       });
 
       const finalScore = Math.min(10, Math.round(totalScore * 100) / 100);
-      let rank = "Cần cố gắng thêm";
-      if (finalScore >= 9) rank = "Xuất sắc";
-      else if (finalScore >= 8) rank = "Giỏi";
-      else if (finalScore >= 6.5) rank = "Khá";
-      else if (finalScore >= 5) rank = "Trung bình";
+      const rank = getRank(finalScore);
 
-      const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
-      const s = String(timerSec % 60).padStart(2, "0");
+      // Save attempt into localStorage history
+      const historyRecord = {
+        id: "h_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        code: currentExamCode,
+        date: new Date().toISOString(),
+        modeLabel: isCurrentRetry ? `Ôn câu sai` : cfg.label,
+        totalQ: currentExam.length,
+        durationSec: timerSec,
+        score: finalScore,
+        fullCorrect,
+        partialCorrect,
+        wrongCount,
+        skippedCount,
+        details: historyDetails
+      };
+      const hist = loadHistory();
+      hist.unshift(historyRecord);
+      saveHistory(hist);
+      updateHistoryButton();
+      if (historyOpen) renderHistoryPanel();
 
       const retryItems = currentExam.filter((_, idx) => lastReviewResults[idx].status !== "correct");
 
@@ -1337,7 +1757,7 @@
         <div class="score-hero">
           <div>
             <div style="font-size:0.86rem;color:var(--muted);font-weight:600;margin-bottom:4px">
-              KẾT QUẢ BÀI LÀM • Xếp loại: <strong style="color:var(--text)">${rank}</strong> • Thời gian: ${m}:${s}
+              KẾT QUẢ BÀI LÀM • Xếp loại: <strong style="color:var(--text)">${rank}</strong> • Thời gian: ${fmtDuration(timerSec)} • <span style="color:var(--success)">Đã lưu vào lịch sử</span>
             </div>
             <div class="score-big">
               <span class="score-num">${fmtPts(finalScore)}</span>
@@ -1432,6 +1852,7 @@
       });
     }
 
+    document.getElementById("btnToggleHistory").addEventListener("click", () => toggleHistoryPanel());
     document.getElementById("btnNewExam").addEventListener("click", () => generateExam());
     document.getElementById("modeSelect").addEventListener("change", () => generateExam());
     document.getElementById("btnTopSubmit").addEventListener("click", requestSubmit);
@@ -1441,6 +1862,7 @@
       document.getElementById("confirmBox").classList.remove("show");
     });
 
+    updateHistoryButton();
     generateExam();
   </script>
 </body>
